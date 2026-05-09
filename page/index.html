@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>local-llm-bridge demo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>local-llm-bridge demo</h1>
+    <p class="subtitle">Reference prototype. Page <-> content script <-> service worker <-> Ollama, with logging at every hop.</p>
+
+    <div id="bridge-banner" class="bridge-banner">probing bridge...</div>
+
+    <div class="callout">
+      Open the <strong>Bridge log</strong> overlay (bottom-right) to see all four hops, time-ordered. Switch to <strong>Trace</strong> mode and pick a request id to see per-hop latency.
+    </div>
+
+    <div class="card">
+      <h2>1. Ping the bridge</h2>
+      <p>Round-trip through page -&gt; content -&gt; service worker -&gt; back. No Ollama touched.</p>
+      <div class="row">
+        <button id="ping-btn" class="primary">Ping bridge</button>
+        <span id="ping-result" class="status-pill">-</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. List installed models</h2>
+      <p>Service worker fetches <code>http://localhost:11434/api/tags</code> and returns the result.</p>
+      <div class="row">
+        <button id="refresh-btn">Refresh models</button>
+        <select id="model-select" class="grow">
+          <option value="">(click Refresh)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Generate (streaming)</h2>
+      <p>Service worker POSTs to <code>/api/generate</code> with <code>stream: true</code>, parses NDJSON, forwards each chunk over a long-lived port back to the page.</p>
+      <textarea id="prompt-area" placeholder="say hi in 3 words">say hi in 3 words</textarea>
+      <div class="row" style="margin-top: 8px;">
+        <button id="generate-btn" class="primary">Generate</button>
+        <button id="cancel-btn">Cancel</button>
+        <span id="status-pill" class="status-pill">idle</span>
+      </div>
+      <pre id="output" class="output-pre"></pre>
+      <div id="error-detail" class="error-detail" style="display:none;"></div>
+    </div>
+
+    <p style="margin-top: 32px; color: var(--fg-dim); font-size: 12px;">
+      Source: see README.md and docs/. Vanilla JS, zero dependencies, no build step.
+    </p>
+  </main>
+
+  <script type="module" src="./ui.js"></script>
+</body>
+</html>

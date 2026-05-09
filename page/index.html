@@ -50,6 +50,18 @@
       <div id="error-detail" class="error-detail" style="display:none;"></div>
     </div>
 
+    <div class="card">
+      <h2>4. Trigger named failure modes</h2>
+      <p>Deliberately exercise each error path so you can verify the page surfaces a distinct, labelled message (not a generic "something failed"). See <code>docs/02-debugging-guide.md</code> for the full table.</p>
+      <div class="row">
+        <button id="fail-model" title="Asks the SW to generate with a bogus model name. Ollama responds with 404 + 'model not found'.">Trigger: model-not-found</button>
+        <button id="fail-cancel" title="Starts a generate, then cancels it after 250ms. Verifies clean port disconnect and AbortController plumbing.">Trigger: mid-stream cancel</button>
+      </div>
+      <p style="color: var(--fg-dim); font-size: 12px; margin-top: 8px;">
+        The other three modes are environmental: <strong>no-bridge</strong> (uninstall the extension and click Ping), <strong>unreachable</strong> (quit Ollama and click Refresh models), <strong>origin-rejected</strong> (skip the <code>set-ollama-origins</code> script and click Refresh models).
+      </p>
+    </div>
+
     <p style="margin-top: 32px; color: var(--fg-dim); font-size: 12px;">
       Source: see README.md and docs/. Vanilla JS, zero dependencies, no build step.
     </p>

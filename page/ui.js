@@ -20,6 +20,8 @@ const els = {
   statusPill: $('#status-pill'),
   output: $('#output'),
   errorDetail: $('#error-detail'),
+  failModel: $('#fail-model'),
+  failCancel: $('#fail-cancel'),
 };
 
 mountTracePanel(document.body);
@@ -187,6 +189,51 @@ els.cancelBtn.addEventListener('click', () => {
   activeStream.cancel();
   // The "cancelled" frame from the SW will fire onCancelled; until then, hint:
   setStatus('streaming', 'cancelling...');
+});
+
+// ============ Slice 4: deterministic failure-mode triggers ============
+
+els.failModel.addEventListener('click', () => {
+  // Bypass the dropdown; ask Ollama for a deliberately-nonexistent model.
+  // Expected: SW classifies as mode='not-found', surfaces Ollama's exact
+  // "model 'X' not found" string in the error panel.
+  clearError();
+  els.output.textContent = '';
+  setStatus('streaming', 'streaming...');
+  els.generateBtn.disabled = true;
+  els.cancelBtn.disabled = false;
+  activeStream = streamGenerate(
+    { model: 'this-model-does-not-exist:0.0', prompt: 'noop' },
+    {
+      onChunk: (text) => { els.output.textContent += text; },
+      onDone: () => { setStatus('done', 'unexpectedly succeeded'); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+      onError: (err) => { setStatus('error', `error: ${err.mode}`); showError(err); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+      onCancelled: () => { setStatus('done', 'cancelled'); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+    },
+  );
+});
+
+els.failCancel.addEventListener('click', () => {
+  // Start a real generate, then cancel after 250ms. Verifies the upstream
+  // fetch actually aborts (check Ollama logs or the SW DevTools network panel)
+  // and that no orphan log entries appear after the cancel marker.
+  clearError();
+  const model = els.modelSelect.value;
+  if (!model) { showError({ message: 'pick a model first (click Refresh models)', mode: 'no-model' }); return; }
+  els.output.textContent = '';
+  setStatus('streaming', 'streaming (will cancel in 250ms)...');
+  els.generateBtn.disabled = true;
+  els.cancelBtn.disabled = false;
+  activeStream = streamGenerate(
+    { model, prompt: 'count slowly from 1 to 100, one number per line' },
+    {
+      onChunk: (text) => { els.output.textContent += text; },
+      onDone: ({ durationMs }) => { setStatus('done', `done unexpectedly fast (${durationMs}ms)`); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+      onError: (err) => { setStatus('error', 'error'); showError(err); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+      onCancelled: () => { setStatus('done', 'cancelled cleanly'); els.generateBtn.disabled = false; els.cancelBtn.disabled = true; activeStream = null; },
+    },
+  );
+  setTimeout(() => { if (activeStream) activeStream.cancel(); }, 250);
 });
 
 // Initial state

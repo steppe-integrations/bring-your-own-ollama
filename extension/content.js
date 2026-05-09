@@ -86,7 +86,10 @@
                  : msg.kind === 'error' ? (msg.error || 'error')
                  : '';
       logHere(requestId, `relay-generate-${msg.kind}`, msg.kind === 'error' ? 'error' : 'in', text);
-      postToPage({ requestId, kind: 'generate:' + msg.kind, ...msg });
+      // Spread first so the explicit prefixed kind below wins; otherwise the
+      // raw kind from msg ('chunk' / 'done' / etc) clobbers the prefix and the
+      // page-side listener never matches.
+      postToPage({ ...msg, requestId, kind: 'generate:' + msg.kind });
       if (msg.kind === 'done' || msg.kind === 'error' || msg.kind === 'cancelled') {
         streams.delete(requestId);
       }

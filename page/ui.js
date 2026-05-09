@@ -147,11 +147,20 @@ els.generateBtn.addEventListener('click', () => {
   els.cancelBtn.disabled = false;
 
   const t0 = performance.now();
+  let chars = 0;
   activeStream = streamGenerate({ model, prompt }, {
-    onChunk: (text) => { els.output.textContent += text; },
+    onChunk: (text) => {
+      els.output.textContent += text;
+      chars += text.length;
+      const secs = (performance.now() - t0) / 1000;
+      const tokens = Math.max(1, Math.round(chars / 3.6));
+      const rate = secs > 0 ? (tokens / secs).toFixed(1) : '0';
+      setStatus('streaming', `streaming  ${tokens} tok  ${rate} tok/s`);
+    },
     onDone: ({ durationMs, tokens }) => {
       const secs = (durationMs / 1000).toFixed(1);
-      setStatus('done', `done in ${secs}s, ~${tokens ?? '?'} tokens`);
+      const rate = durationMs > 0 ? ((tokens || 0) / (durationMs / 1000)).toFixed(1) : '0';
+      setStatus('done', `done in ${secs}s, ~${tokens ?? '?'} tokens (${rate} tok/s)`);
       els.generateBtn.disabled = false;
       els.cancelBtn.disabled = true;
       activeStream = null;

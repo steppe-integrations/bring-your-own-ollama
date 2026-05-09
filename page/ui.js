@@ -104,10 +104,19 @@ els.refreshBtn.addEventListener('click', async () => {
       els.modelSelect.appendChild(new Option('(no models — run: ollama pull <name>)', ''));
       return;
     }
-    for (const m of models) {
-      const label = m.size ? `${m.name} (${(m.size / 1e9).toFixed(1)} GB)` : m.name;
-      els.modelSelect.appendChild(new Option(label, m.name));
+    // Sort: most-recently-modified first so the user's freshest pull is on top.
+    const sorted = models.slice().sort((a, b) => {
+      const ta = a.modified_at ? Date.parse(a.modified_at) : 0;
+      const tb = b.modified_at ? Date.parse(b.modified_at) : 0;
+      return tb - ta;
+    });
+    els.modelSelect.appendChild(new Option(`(${sorted.length} model${sorted.length === 1 ? '' : 's'} — pick one)`, ''));
+    for (const m of sorted) {
+      const sz = m.size ? `${(m.size / 1e9).toFixed(1)} GB` : '?';
+      els.modelSelect.appendChild(new Option(`${m.name}  (${sz})`, m.name));
     }
+    // Default-select the first real entry so the user can hit Generate immediately.
+    if (sorted.length > 0) els.modelSelect.selectedIndex = 1;
   } catch (e) {
     els.modelSelect.innerHTML = '';
     els.modelSelect.appendChild(new Option('(failed)', ''));
